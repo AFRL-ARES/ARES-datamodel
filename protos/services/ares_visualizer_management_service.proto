@@ -8,7 +8,12 @@ import "visualizing/visualizer_info.proto";
 import "visualizing/visualizer_settings.proto";
 import "google/protobuf/empty.proto";
 
+import "visualizing/remote/ares_remote_visualizer_service.proto";
+import "ares_data_schema.proto";
+
 service AresVisualizerManagementService {
+  rpc GetVisualizerSettingsSchema(VisualizerSettingsRequest) returns (datamodel.AresStructSchema);
+  rpc GetVisualizationOptions(VisualizerInfoRequest) returns (datamodel.visualizing.remote.VisualizationOptionsResponse);
   rpc GetState(datamodel.connection.StateRequest) returns (datamodel.connection.StateResponse);
   rpc GetInfo(VisualizerInfoRequest) returns (VisualizerInfoResponse);
   rpc SetVisualizerSettings(datamodel.analyzing.VisualizerSettings) returns (google.protobuf.Empty);

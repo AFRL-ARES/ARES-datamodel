@@ -4,6 +4,8 @@ package ares.services;
 
 import "google/protobuf/empty.proto";
 
+import "ares_data_schema.proto";
+
 service AresDeviceDriverService {
   rpc GetAvailableDrivers (google.protobuf.Empty) returns (DriverListResponse);
   rpc DownloadDriver (DriverRequest) returns (stream FileChunk);
@@ -18,6 +20,8 @@ message DriverInfo {
   string display_name = 2;
   string version = 3;
   int64 file_size_bytes = 4;
+  datamodel.AresStructSchema settings_schema = 5;
+  DriverConnectionType connection_type = 6;
 }
 
 message DriverRequest {
@@ -27,4 +31,11 @@ message DriverRequest {
 message FileChunk {
   bytes content = 1;
   int64 offset = 2; // Useful for resuming or progress tracking
+}
+enum DriverConnectionType {
+  DRIVER_CONNECTION_TYPE_UNSPECIFIED = 0;
+  DRIVER_CONNECTION_TYPE_SERIAL = 1;
+  DRIVER_CONNECTION_TYPE_USB = 2;
+  DRIVER_CONNECTION_TYPE_ETHERNET = 3;
+  DRIVER_CONNECTION_TYPE_OTHER = 4;
 }

@@ -12,7 +12,19 @@ import "execution_summary_messages.proto";
 import "ares_campaign_tag.proto";
 import "ares_error_handling.proto";
 
+import "planning/planner_transaction.proto";
+import "analyzing/analyzer_transaction.proto";
+
 service AresAutomation {
+  rpc GetLatestPlanningTransactions(google.protobuf.Empty) returns (LatestPlanningTransactions);
+  rpc GetLatestAnalyzerTransactions(google.protobuf.Empty) returns (LatestAnalyzerTransactions);
+  rpc GetAchieveAllStopConditions(google.protobuf.Empty) returns (google.protobuf.BoolValue);
+  rpc SetAchieveAllStopConditions(google.protobuf.BoolValue) returns (google.protobuf.Empty);
+  rpc GetLatestCompletedExperiment(google.protobuf.Empty) returns (LatestCompletedExperiment);
+  rpc WatchCompletedExperiments(google.protobuf.Empty) returns (stream datamodel.ExperimentExecutionSummary);
+  rpc ImportCampaignTemplate(ImportCampaignTemplateRequest) returns (ImportCampaignTemplateResponse);
+  rpc ExportCampaignTemplate(CampaignRequest) returns (ExportCampaignTemplateResponse);
+
 	// Campaigns
 	rpc GetAllCampaigns(GetAllCampaignsRequest) returns (GetAllCampaignsResponse);
 	rpc GetSingleCampaign(CampaignRequest) returns (datamodel.templates.CampaignTemplate);
@@ -192,4 +204,20 @@ message UserDecisionRequest {
 
 message AddAnalysisResultConditionsRequest {
 	repeated AnalysisResultCondition conditions = 1;
+}
+message PlannerTransactionGroup {
+  string planner_id = 1;
+  repeated datamodel.planning.PlannerTransaction transactions = 2;
+}
+message LatestPlanningTransactions { repeated PlannerTransactionGroup groups = 1; }
+message LatestAnalyzerTransactions { repeated datamodel.analyzing.AnalyzerTransaction transactions = 1; }
+message LatestCompletedExperiment { datamodel.ExperimentExecutionSummary summary = 1; }
+message ImportCampaignTemplateRequest { string json = 1; }
+message ImportCampaignTemplateResponse {
+  datamodel.templates.CampaignTemplate template = 1;
+  repeated string warnings = 2;
+}
+message ExportCampaignTemplateResponse {
+  string file_name = 1;
+  string json = 2;
 }

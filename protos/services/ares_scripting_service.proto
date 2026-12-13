@@ -11,6 +11,7 @@ import "scripting/script_symbol_metadata.proto";
 import "scripting/signature_help.proto";
 
 service AresScriptingService {
+    rpc GetSemanticTokens(ScriptSemanticTokensRequest) returns (ScriptSemanticTokensResponse);
     // Executes a script and streams the output.
     rpc ExecuteScript(ScriptExecutionRequest) returns (stream ScriptExecutionEvent);
     
@@ -170,4 +171,19 @@ message CompletionRequest {
 
 message CompletionResponse {
     repeated datamodel.scripting.CompletionItem items = 1;
+}
+
+message ScriptSemanticTokensRequest { string script = 1; }
+message ScriptSemanticTokensResponse { repeated ScriptSemanticToken tokens = 1; }
+message ScriptSemanticToken {
+    // Zero-based line and column, as expected by Monaco.
+    int32 line = 1;
+    int32 column = 2;
+    int32 length = 3;
+    ScriptSemanticTokenKind kind = 4;
+}
+enum ScriptSemanticTokenKind {
+    SCRIPT_SEMANTIC_TOKEN_KIND_UNSPECIFIED = 0;
+    SCRIPT_SEMANTIC_TOKEN_KIND_VARIABLE = 1;
+    SCRIPT_SEMANTIC_TOKEN_KIND_FUNCTION = 2;
 }

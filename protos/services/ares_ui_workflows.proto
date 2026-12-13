@@ -1,0 +1,133 @@
+syntax = "proto3";
+
+package ares.services;
+
+import "google/protobuf/empty.proto";
+import "google/protobuf/timestamp.proto";
+import "ares_dataset.proto";
+import "ares_error_handling.proto";
+import "ares_general_settings.proto";
+import "automation/custom_command.proto";
+import "device/sila_device_config.proto";
+import "device/device_state_request_filter.proto";
+import "visualizing/chart_style.proto";
+import "visualizing/local/device_visualization_config.proto";
+import "visualizing/local/visualization_path.proto";
+import "visualizing/remote/remote_visualization_config.proto";
+import "ares_automation.proto";
+
+service AresCustomCommands {
+  rpc List(google.protobuf.Empty) returns (CustomCommandList);
+  rpc Get(ResourceId) returns (datamodel.automation.CustomCommandVersion);
+  rpc Save(SaveCustomCommandRequest) returns (ResourceId);
+  rpc Delete(ResourceId) returns (google.protobuf.Empty);
+}
+message ResourceId { string id = 1; }
+message CustomCommandList { repeated CustomCommandListItem commands = 1; }
+message CustomCommandListItem {
+  string id = 1;
+  string name = 2;
+  string description = 3;
+  string input_summary = 4;
+  string output_summary = 5;
+}
+message SaveCustomCommandRequest {
+  optional string id = 1;
+  datamodel.automation.CustomCommandVersion command = 2;
+}
+
+service AresDataExplorer {
+  rpc GetFilters(google.protobuf.Empty) returns (DataExplorerFilters);
+  rpc GetCampaignDatasets(CampaignDatasetsRequest) returns (stream DatasetChunk);
+  rpc GetDeviceStateDatasets(DeviceStateDatasetsRequest) returns (stream DatasetChunk);
+}
+message DataExplorerDevice {
+  string id = 1;
+  string name = 2;
+  string type = 3;
+}
+message DataExplorerCampaign {
+  CampaignExecutionSummaryMetadata summary = 1;
+  google.protobuf.Timestamp start_time = 2;
+  string timezone = 3;
+}
+message DataExplorerFilters {
+  repeated DataExplorerDevice devices = 1;
+  repeated DataExplorerCampaign campaigns = 2;
+}
+message CampaignDatasetsRequest { string summary_id = 1; }
+message DeviceStateDatasetsRequest {
+  datamodel.device.DeviceStateRequestFilter filter = 1;
+  DeviceStateDatasetLayout layout = 2;
+}
+enum DeviceStateDatasetLayout {
+  DEVICE_STATE_DATASET_LAYOUT_SEPARATE = 0;
+  DEVICE_STATE_DATASET_LAYOUT_LONG = 1;
+  DEVICE_STATE_DATASET_LAYOUT_WIDE = 2;
+}
+message DatasetChunk {
+  int32 dataset_index = 1;
+  oneof data {
+    // Header has the dataset schema and metadata, with no rows.
+    datamodel.AresDataset header = 2;
+    DatasetRows rows = 3;
+  }
+}
+message DatasetRows { repeated datamodel.AresDataRow rows = 1; }
+
+service AresChartConfigurations {
+  rpc ListLocal(google.protobuf.Empty) returns (LocalChartConfigurations);
+  rpc CreateLocal(CreateLocalChartRequest) returns (ResourceId);
+  rpc UpdateLocal(datamodel.visualizing.local.DeviceVisualizationConfig) returns (google.protobuf.Empty);
+  rpc DeleteLocal(ResourceId) returns (google.protobuf.Empty);
+  rpc ListRemote(google.protobuf.Empty) returns (RemoteChartConfigurations);
+  rpc CreateRemote(datamodel.visualizing.remote.RemoteVisualizationConfig) returns (ResourceId);
+  rpc UpdateRemote(datamodel.visualizing.remote.RemoteVisualizationConfig) returns (google.protobuf.Empty);
+  rpc DeleteRemote(ResourceId) returns (google.protobuf.Empty);
+  rpc GetLatestOutput(VisualizationSource) returns (LatestVisualizationOutput);
+  rpc WatchOutput(VisualizationSource) returns (stream VisualizationOutput);
+}
+message LocalChartConfigurations { repeated datamodel.visualizing.local.DeviceVisualizationConfig configurations = 1; }
+message RemoteChartConfigurations { repeated datamodel.visualizing.remote.RemoteVisualizationConfig configurations = 1; }
+message CreateLocalChartRequest {
+  repeated datamodel.visualizing.local.VisualizationPath paths = 1;
+  datamodel.visualizing.ChartStyle style = 2;
+}
+message VisualizationSource {
+  string visualizer_id = 1;
+  string requested_visual = 2;
+}
+message LatestVisualizationOutput { VisualizationOutput output = 1; }
+message VisualizationOutput {
+  string visualizer_id = 1;
+  string requested_visual = 2;
+  string chart_json = 3;
+  google.protobuf.Timestamp generated_at = 4;
+  string visualizer_name = 5;
+}
+
+service AresSilaDevices {
+  rpc List(google.protobuf.Empty) returns (SilaDeviceList);
+  rpc Discover(google.protobuf.Empty) returns (SilaDeviceList);
+  rpc Register(RegisterSilaDeviceRequest) returns (ResourceId);
+  rpc Remove(ResourceId) returns (google.protobuf.Empty);
+}
+message SilaDeviceList { repeated datamodel.device.SilaDeviceConfig devices = 1; }
+message RegisterSilaDeviceRequest {
+  oneof source {
+    string discovered_id = 1;
+    SilaEndpoint endpoint = 2;
+  }
+}
+message SilaEndpoint {
+  string address = 1;
+  int32 port = 2;
+}
+
+service AresSystemSettings {
+  rpc GetGeneral(google.protobuf.Empty) returns (datamodel.AresGeneralSettingsConfig);
+  rpc SetGeneral(datamodel.AresGeneralSettingsConfig) returns (google.protobuf.Empty);
+  rpc GetErrorHandling(google.protobuf.Empty) returns (ErrorHandlingSettings);
+  rpc SetErrorHandling(ErrorHandlingSettings) returns (google.protobuf.Empty);
+}
+message ErrorHandlingSettings { repeated datamodel.DeviceErrorHandlingConfig configurations = 1; }
